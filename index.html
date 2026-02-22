@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0a0f1e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Glucosa" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="icon-192.svg" />
+  <title>GlucosaLog</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Sora:wght@300;400;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0a0f1e;
+      --surface: #111827;
+      --card: #1a2236;
+      --border: #2a3a5c;
+      --accent: #38bdf8;
+      --accent-dim: #0c4a6e;
+      --green: #34d399;
+      --yellow: #fbbf24;
+      --orange: #fb923c;
+      --red: #f87171;
+      --purple: #a78bfa;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --font-display: 'Sora', sans-serif;
+      --font-mono: 'DM Mono', monospace;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-display);
+      min-height: 100dvh;
+      overflow-x: hidden;
+    }
+
+    /* ── Layout ── */
+    #app { display: flex; flex-direction: column; min-height: 100dvh; }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: calc(12px + var(--safe-top)) 20px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+
+    .logo {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .logo-icon {
+      width: 32px; height: 32px; border-radius: 10px;
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .logo-text { font-size: 18px; font-weight: 700; letter-spacing: -0.5px; }
+    .logo-text span { color: var(--accent); }
+
+    .header-actions { display: flex; gap: 8px; }
+
+    main { flex: 1; padding: 20px 16px; max-width: 500px; margin: 0 auto; width: 100%; }
+
+    /* ── Nav tabs ── */
+    .tabs {
+      display: flex;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 0 16px;
+      position: sticky; top: 60px; z-index: 99;
+      overflow-x: auto; scrollbar-width: none;
+    }
+    .tabs::-webkit-scrollbar { display: none; }
+    .tab {
+      padding: 14px 18px;
+      font-size: 13px; font-weight: 600; letter-spacing: 0.3px;
+      color: var(--muted); cursor: pointer; border: none;
+      background: none; font-family: inherit;
+      border-bottom: 2px solid transparent;
+      white-space: nowrap; transition: all .2s;
+    }
+    .tab.active { color: var(--accent); border-bottom-color: var(--accent); }
+    .tab:hover:not(.active) { color: var(--text); }
+
+    /* ── Cards ── */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    .card-title {
+      font-size: 11px; font-weight: 700; letter-spacing: 1.5px;
+      color: var(--muted); text-transform: uppercase; margin-bottom: 16px;
+    }
+
+    /* ── Summary ── */
+    .summary-grid {
+      display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; margin-bottom: 16px;
+    }
+    .summary-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px;
+      text-align: center;
+    }
+    .summary-val {
+      font-family: var(--font-mono);
+      font-size: 28px; font-weight: 500;
+      line-height: 1;
+    }
+    .summary-label { font-size: 11px; color: var(--muted); margin-top: 4px; }
+
+    /* ── Glucose big display ── */
+    .glucose-display {
+      text-align: center; padding: 24px 0;
+    }
+    .glucose-num {
+      font-family: var(--font-mono);
+      font-size: 72px; font-weight: 500;
+      line-height: 1; letter-spacing: -2px;
+    }
+    .glucose-unit { font-size: 16px; color: var(--muted); margin-top: 2px; }
+    .glucose-tag {
+      display: inline-block; margin-top: 10px;
+      padding: 4px 14px; border-radius: 20px;
+      font-size: 12px; font-weight: 700; letter-spacing: 1px;
+    }
+
+    /* ── Form ── */
+    .form-group { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+    label { font-size: 12px; color: var(--muted); font-weight: 600; letter-spacing: 0.5px; }
+
+    input, select, textarea {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: var(--font-display);
+      font-size: 16px;
+      padding: 12px 14px;
+      outline: none;
+      transition: border-color .15s;
+      width: 100%;
+      -webkit-appearance: none;
+    }
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(56,189,248,.12);
+    }
+    input[type="number"] { font-family: var(--font-mono); font-size: 20px; }
+
+    .input-big {
+      font-size: 32px !important;
+      font-family: var(--font-mono) !important;
+      text-align: center; padding: 16px !important;
+    }
+
+    /* ── Buttons ── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      border: none; border-radius: 10px; cursor: pointer;
+      font-family: var(--font-display); font-weight: 600; font-size: 15px;
+      padding: 13px 20px; transition: all .15s; width: 100%;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, var(--accent), var(--purple));
+      color: #fff;
+      box-shadow: 0 4px 20px rgba(56,189,248,.3);
+    }
+    .btn-primary:active { transform: scale(.97); }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .btn-danger { background: rgba(248,113,113,.1); color: var(--red); border: 1px solid rgba(248,113,113,.3); }
+    .btn-sm { font-size: 13px; padding: 8px 14px; width: auto; border-radius: 8px; }
+
+    /* ── Reading list ── */
+    .reading-item {
+      display: flex; align-items: center; gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .reading-item:last-child { border-bottom: none; }
+    .reading-dot {
+      width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+    }
+    .reading-info { flex: 1; }
+    .reading-val {
+      font-family: var(--font-mono); font-size: 22px; font-weight: 500;
+    }
+    .reading-meta { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .reading-moment {
+      font-size: 11px; font-weight: 700; letter-spacing: 0.5px;
+      padding: 2px 8px; border-radius: 6px;
+      background: var(--surface); color: var(--muted);
+      border: 1px solid var(--border);
+    }
+    .reading-note { font-size: 12px; color: var(--muted); margin-top: 4px; font-style: italic; }
+
+    /* ── Meal items ── */
+    .meal-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 0; border-bottom: 1px solid var(--border);
+    }
+    .meal-item:last-child { border-bottom: none; }
+    .meal-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--surface); display: flex;
+      align-items: center; justify-content: center; font-size: 18px;
+      flex-shrink: 0;
+    }
+    .meal-info { flex: 1; }
+    .meal-name { font-weight: 600; font-size: 14px; }
+    .meal-desc { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .meal-carbs {
+      font-family: var(--font-mono); font-size: 13px; color: var(--yellow);
+      text-align: right;
+    }
+
+    /* ── Chart container ── */
+    .chart-wrap { height: 220px; margin: 0 -4px; }
+
+    /* ── Segments ── */
+    .segment-group {
+      display: flex; gap: 6px; flex-wrap: wrap;
+    }
+    .segment {
+      flex: 1; min-width: 80px; padding: 10px 12px; text-align: center;
+      border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); cursor: pointer;
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      transition: all .15s; font-family: inherit;
+    }
+    .segment.selected {
+      border-color: var(--accent); color: var(--accent);
+      background: rgba(56,189,248,.08);
+    }
+
+    /* ── Range legend ── */
+    .range-legend {
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .range-row {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .range-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+    .range-text { font-size: 13px; }
+    .range-val { font-family: var(--font-mono); font-size: 12px; color: var(--muted); margin-left: auto; }
+
+    /* ── Empty state ── */
+    .empty {
+      text-align: center; padding: 40px 20px; color: var(--muted);
+    }
+    .empty-icon { font-size: 48px; margin-bottom: 12px; }
+    .empty-text { font-size: 15px; }
+
+    /* ── Toast ── */
+    #toast {
+      position: fixed; bottom: calc(80px + var(--safe-bottom)); left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: var(--green); color: #0a0f1e;
+      padding: 10px 20px; border-radius: 20px;
+      font-weight: 700; font-size: 14px;
+      opacity: 0; transition: all .3s; z-index: 999;
+      pointer-events: none; white-space: nowrap;
+    }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    /* ── Bottom padding for safe area ── */
+    .bottom-pad { height: calc(20px + var(--safe-bottom)); }
+
+    /* ── Section divider ── */
+    .section-divider {
+      display: flex; align-items: center; gap: 10px;
+      margin: 20px 0 14px; font-size: 11px;
+      font-weight: 700; letter-spacing: 1.5px; color: var(--muted);
+    }
+    .section-divider::before, .section-divider::after {
+      content: ''; flex: 1; height: 1px; background: var(--border);
+    }
+
+    /* Scrollable content */
+    .page { animation: fadeIn .2s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+    /* inline flex utils */
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; }
+
+    /* hide/show pages */
+    .page { display: none; }
+    .page.active { display: block; }
+
+    select option { background: var(--surface); }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <header>
+    <div class="logo">
+      <div class="logo-icon">💉</div>
+      <div class="logo-text">Glucosa<span>Log</span></div>
+    </div>
+    <div class="header-actions">
+      <button class="btn btn-ghost btn-sm" onclick="exportData()">⬆ Export</button>
+      <label class="btn btn-ghost btn-sm" style="cursor:pointer">⬇ Import<input type="file" accept=".json" onchange="importData(event)" style="display:none"/></label>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button class="tab active" onclick="showPage('resumen', this)">Resumen</button>
+    <button class="tab" onclick="showPage('nueva', this)">+ Medición</button>
+    <button class="tab" onclick="showPage('comidas', this)">Comidas</button>
+    <button class="tab" onclick="showPage('historial', this)">Historial</button>
+    <button class="tab" onclick="showPage('grafica', this)">Gráfica</button>
+  </nav>
+
+  <!-- ══ RESUMEN ══ -->
+  <div id="page-resumen" class="page active">
+    <main>
+      <div id="last-card" class="card" style="display:none">
+        <div class="card-title">Última medición</div>
+        <div class="glucose-display">
+          <div class="glucose-num" id="last-val">—</div>
+          <div class="glucose-unit">mg/dL</div>
+          <div class="glucose-tag" id="last-tag">—</div>
+        </div>
+        <div id="last-meta" style="text-align:center; font-size:13px; color:var(--muted); margin-top:-8px; padding-bottom:4px"></div>
+      </div>
+
+      <div class="summary-grid" id="summary-grid">
+        <div class="summary-item">
+          <div class="summary-val" id="stat-avg" style="color:var(--accent)">—</div>
+          <div class="summary-label">Promedio (7d)</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-val" id="stat-count">—</div>
+          <div class="summary-label">Mediciones total</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-val" id="stat-min" style="color:var(--green)">—</div>
+          <div class="summary-label">Mínima (7d)</div>
+        </div>
+        <div class="summary-item">
+          <div class="summary-val" id="stat-max" style="color:var(--red)">—</div>
+          <div class="summary-label">Máxima (7d)</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Rangos de referencia</div>
+        <div class="range-legend">
+          <div class="range-row"><div class="range-dot" style="background:var(--red)"></div><span class="range-text">Hipoglucemia</span><span class="range-val">&lt; 70</span></div>
+          <div class="range-row"><div class="range-dot" style="background:var(--green)"></div><span class="range-text">Normal</span><span class="range-val">70 – 100</span></div>
+          <div class="range-row"><div class="range-dot" style="background:var(--yellow)"></div><span class="range-text">Elevada</span><span class="range-val">101 – 140</span></div>
+          <div class="range-row"><div class="range-dot" style="background:var(--orange)"></div><span class="range-text">Alta</span><span class="range-val">141 – 180</span></div>
+          <div class="range-row"><div class="range-dot" style="background:var(--red)"></div><span class="range-text">Muy alta</span><span class="range-val">&gt; 180</span></div>
+        </div>
+      </div>
+      <div class="bottom-pad"></div>
+    </main>
+  </div>
+
+  <!-- ══ NUEVA MEDICIÓN ══ -->
+  <div id="page-nueva" class="page">
+    <main>
+      <div class="card">
+        <div class="card-title">Nueva medición</div>
+
+        <div class="form-group">
+          <label>Glucosa (mg/dL)</label>
+          <input type="number" id="f-glucose" class="input-big" placeholder="120" min="20" max="600" inputmode="numeric" />
+        </div>
+
+        <div class="form-group">
+          <label>Momento</label>
+          <div class="segment-group" id="moment-group"></div>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label>Fecha</label>
+            <input type="date" id="f-date" />
+          </div>
+          <div class="form-group">
+            <label>Hora</label>
+            <input type="time" id="f-time" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Nota (opcional)</label>
+          <input type="text" id="f-note" placeholder="ej: después de ejercicio…" />
+        </div>
+
+        <button class="btn btn-primary" onclick="saveReading()">Guardar medición</button>
+      </div>
+      <div class="bottom-pad"></div>
+    </main>
+  </div>
+
+  <!-- ══ COMIDAS ══ -->
+  <div id="page-comidas" class="page">
+    <main>
+      <div class="card">
+        <div class="card-title">Registrar comida</div>
+
+        <div class="form-group">
+          <label>Comida</label>
+          <div class="segment-group" id="meal-type-group"></div>
+        </div>
+
+        <div class="row">
+          <div class="form-group">
+            <label>Fecha</label>
+            <input type="date" id="fm-date" />
+          </div>
+          <div class="form-group">
+            <label>Hora</label>
+            <input type="time" id="fm-time" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>Descripción</label>
+          <input type="text" id="fm-desc" placeholder="ej: arroz, ensalada, pollo…" />
+        </div>
+
+        <div class="form-group">
+          <label>Carbohidratos (g) — opcional</label>
+          <input type="number" id="fm-carbs" placeholder="0" min="0" max="500" inputmode="numeric" />
+        </div>
+
+        <button class="btn btn-primary" onclick="saveMeal()">Guardar comida</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Comidas recientes</div>
+        <div id="meals-list"><div class="empty"><div class="empty-icon">🍽</div><div class="empty-text">Sin comidas registradas</div></div></div>
+      </div>
+      <div class="bottom-pad"></div>
+    </main>
+  </div>
+
+  <!-- ══ HISTORIAL ══ -->
+  <div id="page-historial" class="page">
+    <main>
+      <div class="card">
+        <div class="card-title">Todas las mediciones</div>
+        <div id="readings-list"><div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Sin mediciones aún</div></div></div>
+      </div>
+      <div class="bottom-pad"></div>
+    </main>
+  </div>
+
+  <!-- ══ GRÁFICA ══ -->
+  <div id="page-grafica" class="page">
+    <main>
+      <div class="card">
+        <div class="card-title">Evolución de glucosa</div>
+        <div style="display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap">
+          <button class="btn btn-ghost btn-sm" id="range-7" onclick="setRange(7,this)">7 días</button>
+          <button class="btn btn-ghost btn-sm" id="range-14" onclick="setRange(14,this)">14 días</button>
+          <button class="btn btn-ghost btn-sm" id="range-30" onclick="setRange(30,this)">30 días</button>
+          <button class="btn btn-ghost btn-sm" id="range-0" onclick="setRange(0,this)">Todo</button>
+        </div>
+        <div id="chart-area" style="height:240px; position:relative">
+          <canvas id="glucoseChart"></canvas>
+        </div>
+        <div id="chart-empty" class="empty" style="display:none">
+          <div class="empty-icon">📈</div>
+          <div class="empty-text">Agregá mediciones para ver la gráfica</div>
+        </div>
+      </div>
+
+      <div class="card" id="meals-chart-card">
+        <div class="card-title">Comidas del período</div>
+        <div id="meals-period-list"></div>
+      </div>
+      <div class="bottom-pad"></div>
+    </main>
+  </div>
+
+</div>
+
+<div id="toast">✓ Guardado</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════
+const KEY = 'glucosalog_v2';
+
+function load() {
+  try { return JSON.parse(localStorage.getItem(KEY)) || { readings: [], meals: [] }; }
+  catch { return { readings: [], meals: [] }; }
+}
+function save(d) { localStorage.setItem(KEY, JSON.stringify(d)); }
+
+let db = load();
+
+// ═══════════════════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════════════════
+function showPage(name, tabEl) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (tabEl) tabEl.classList.add('active');
+
+  if (name === 'resumen') renderResumen();
+  if (name === 'historial') renderHistorial();
+  if (name === 'grafica') renderGrafica();
+  if (name === 'comidas') renderMeals();
+}
+
+// ═══════════════════════════════════════════════════════
+// SEGMENT BUTTONS
+// ═══════════════════════════════════════════════════════
+const MOMENTS = ['En ayunas','Antes de comer','Después de comer','Antes de dormir','Otro'];
+const MEAL_NAMES = ['Desayuno','Almuerzo','Merienda','Cena'];
+const MEAL_ICONS = ['☀️','🌤','🌥','🌙'];
+
+let selectedMoment = MOMENTS[0];
+let selectedMealType = MEAL_NAMES[0];
+
+function buildSegments(container, opts, getter, setter) {
+  container.innerHTML = '';
+  opts.forEach(o => {
+    const b = document.createElement('button');
+    b.className = 'segment' + (getter() === o ? ' selected' : '');
+    b.textContent = o;
+    b.onclick = () => {
+      setter(o);
+      container.querySelectorAll('.segment').forEach(x => x.classList.remove('selected'));
+      b.classList.add('selected');
+    };
+    container.appendChild(b);
+  });
+}
+
+// ═══════════════════════════════════════════════════════
+// COLOR HELPERS
+// ═══════════════════════════════════════════════════════
+function glucoseColor(v) {
+  if (v < 70) return '#f87171';
+  if (v <= 100) return '#34d399';
+  if (v <= 140) return '#fbbf24';
+  if (v <= 180) return '#fb923c';
+  return '#f87171';
+}
+function glucoseLabel(v) {
+  if (v < 70) return 'Hipoglucemia';
+  if (v <= 100) return 'Normal';
+  if (v <= 140) return 'Elevada';
+  if (v <= 180) return 'Alta';
+  return 'Muy alta';
+}
+
+// ═══════════════════════════════════════════════════════
+// DATE HELPERS
+// ═══════════════════════════════════════════════════════
+function nowDate() {
+  const d = new Date();
+  return d.toISOString().slice(0,10);
+}
+function nowTime() {
+  const d = new Date();
+  return d.toTimeString().slice(0,5);
+}
+function fmtDate(iso) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('es-AR', {day:'2-digit',month:'short',year:'2-digit'});
+}
+function fmtTime(iso) {
+  return iso.slice(11,16);
+}
+function fmtDateTime(iso) {
+  return fmtDate(iso) + ' ' + fmtTime(iso);
+}
+
+// ═══════════════════════════════════════════════════════
+// READINGS
+// ═══════════════════════════════════════════════════════
+function saveReading() {
+  const val = parseInt(document.getElementById('f-glucose').value);
+  if (!val || val < 20 || val > 600) { alert('Ingresá un valor de glucosa válido (20–600 mg/dL)'); return; }
+
+  const date = document.getElementById('f-date').value;
+  const time = document.getElementById('f-time').value;
+  const note = document.getElementById('f-note').value.trim();
+
+  if (!date || !time) { alert('Ingresá fecha y hora'); return; }
+
+  const iso = date + 'T' + time + ':00';
+
+  db.readings.push({
+    id: Date.now(),
+    value: val,
+    moment: selectedMoment,
+    datetime: iso,
+    note: note || ''
+  });
+  db.readings.sort((a,b) => a.datetime.localeCompare(b.datetime));
+  save(db);
+
+  // reset
+  document.getElementById('f-glucose').value = '';
+  document.getElementById('f-note').value = '';
+  document.getElementById('f-date').value = nowDate();
+  document.getElementById('f-time').value = nowTime();
+
+  showToast('Medición guardada ✓');
+}
+
+function deleteReading(id) {
+  if (!confirm('¿Eliminar esta medición?')) return;
+  db.readings = db.readings.filter(r => r.id !== id);
+  save(db);
+  renderHistorial();
+  renderResumen();
+}
+
+// ═══════════════════════════════════════════════════════
+// MEALS
+// ═══════════════════════════════════════════════════════
+function saveMeal() {
+  const desc = document.getElementById('fm-desc').value.trim();
+  if (!desc) { alert('Ingresá una descripción'); return; }
+
+  const date = document.getElementById('fm-date').value;
+  const time = document.getElementById('fm-time').value;
+  if (!date || !time) { alert('Ingresá fecha y hora'); return; }
+
+  const carbs = parseInt(document.getElementById('fm-carbs').value) || 0;
+  const iso = date + 'T' + time + ':00';
+
+  db.meals.push({
+    id: Date.now(),
+    type: selectedMealType,
+    datetime: iso,
+    desc,
+    carbs
+  });
+  db.meals.sort((a,b) => a.datetime.localeCompare(b.datetime));
+  save(db);
+
+  document.getElementById('fm-desc').value = '';
+  document.getElementById('fm-carbs').value = '';
+  document.getElementById('fm-date').value = nowDate();
+  document.getElementById('fm-time').value = nowTime();
+
+  renderMeals();
+  showToast('Comida guardada ✓');
+}
+
+function deleteMeal(id) {
+  if (!confirm('¿Eliminar esta comida?')) return;
+  db.meals = db.meals.filter(m => m.id !== id);
+  save(db);
+  renderMeals();
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER: RESUMEN
+// ═══════════════════════════════════════════════════════
+function renderResumen() {
+  const readings = db.readings;
+  const lastCard = document.getElementById('last-card');
+
+  if (readings.length === 0) {
+    lastCard.style.display = 'none';
+    document.getElementById('stat-avg').textContent = '—';
+    document.getElementById('stat-count').textContent = '0';
+    document.getElementById('stat-min').textContent = '—';
+    document.getElementById('stat-max').textContent = '—';
+    return;
+  }
+
+  // Last
+  const last = readings[readings.length - 1];
+  lastCard.style.display = 'block';
+  const lv = last.value;
+  const lc = glucoseColor(lv);
+  document.getElementById('last-val').textContent = lv;
+  document.getElementById('last-val').style.color = lc;
+  const tag = document.getElementById('last-tag');
+  tag.textContent = glucoseLabel(lv);
+  tag.style.background = lc + '22';
+  tag.style.color = lc;
+  tag.style.border = `1px solid ${lc}44`;
+  document.getElementById('last-meta').textContent = `${last.moment} · ${fmtDateTime(last.datetime)}`;
+
+  // 7d stats
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - 7);
+  const week = readings.filter(r => new Date(r.datetime) >= cutoff);
+  const vals = week.length ? week.map(r => r.value) : readings.map(r => r.value);
+  const avg = Math.round(vals.reduce((a,b)=>a+b,0)/vals.length);
+  document.getElementById('stat-avg').textContent = avg;
+  document.getElementById('stat-count').textContent = readings.length;
+  document.getElementById('stat-min').textContent = Math.min(...vals);
+  document.getElementById('stat-max').textContent = Math.max(...vals);
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER: HISTORIAL
+// ═══════════════════════════════════════════════════════
+function renderHistorial() {
+  const el = document.getElementById('readings-list');
+  if (db.readings.length === 0) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">📋</div><div class="empty-text">Sin mediciones aún</div></div>';
+    return;
+  }
+
+  const sorted = [...db.readings].reverse();
+  el.innerHTML = sorted.map(r => {
+    const c = glucoseColor(r.value);
+    return `
+      <div class="reading-item">
+        <div class="reading-dot" style="background:${c}"></div>
+        <div class="reading-info">
+          <div style="display:flex;align-items:center;gap:8px">
+            <span class="reading-val" style="color:${c}">${r.value}</span>
+            <span style="font-size:12px;color:var(--muted)">mg/dL</span>
+            <span class="reading-moment">${r.moment}</span>
+          </div>
+          <div class="reading-meta">${fmtDateTime(r.datetime)}</div>
+          ${r.note ? `<div class="reading-note">${r.note}</div>` : ''}
+        </div>
+        <button class="btn btn-danger btn-sm" onclick="deleteReading(${r.id})">✕</button>
+      </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// RENDER: MEALS
+// ═══════════════════════════════════════════════════════
+function renderMeals() {
+  const el = document.getElementById('meals-list');
+  if (db.meals.length === 0) {
+    el.innerHTML = '<div class="empty"><div class="empty-icon">🍽</div><div class="empty-text">Sin comidas registradas</div></div>';
+    return;
+  }
+  const sorted = [...db.meals].reverse();
+  el.innerHTML = sorted.slice(0,20).map(m => {
+    const idx = MEAL_NAMES.indexOf(m.type);
+    const icon = MEAL_ICONS[idx >= 0 ? idx : 0];
+    return `
+      <div class="meal-item">
+        <div class="meal-icon">${icon}</div>
+        <div class="meal-info">
+          <div class="meal-name">${m.type}</div>
+          <div class="meal-desc">${m.desc}</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px">${fmtDateTime(m.datetime)}</div>
+        </div>
+        ${m.carbs ? `<div class="meal-carbs">${m.carbs}g<br><span style="font-size:10px;color:var(--muted)">carbs</span></div>` : ''}
+        <button class="btn btn-danger btn-sm" onclick="deleteMeal(${m.id})" style="margin-left:8px">✕</button>
+      </div>`;
+  }).join('');
+}
+
+// ═══════════════════════════════════════════════════════
+// CHART (vanilla canvas)
+// ═══════════════════════════════════════════════════════
+let chartRange = 7;
+
+function setRange(days, btn) {
+  chartRange = days;
+  document.querySelectorAll('[id^="range-"]').forEach(b => b.classList.remove('btn-primary'));
+  if (btn) btn.classList.add('btn-primary');
+  renderGrafica();
+}
+
+function renderGrafica() {
+  const canvas = document.getElementById('glucoseChart');
+  const emptyEl = document.getElementById('chart-empty');
+  const chartArea = document.getElementById('chart-area');
+
+  let readings = [...db.readings];
+
+  if (chartRange > 0) {
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - chartRange);
+    readings = readings.filter(r => new Date(r.datetime) >= cutoff);
+  }
+
+  if (readings.length === 0) {
+    canvas.style.display = 'none';
+    emptyEl.style.display = 'block';
+    return;
+  }
+
+  canvas.style.display = 'block';
+  emptyEl.style.display = 'none';
+
+  // Size canvas
+  const container = chartArea;
+  canvas.width = container.clientWidth || 340;
+  canvas.height = 240;
+
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  const W = canvas.width;
+  const H = canvas.height;
+  const pad = { top: 20, right: 20, bottom: 50, left: 48 };
+  const cw = W - pad.left - pad.right;
+  const ch = H - pad.top - pad.bottom;
+
+  const vals = readings.map(r => r.value);
+  const minV = Math.max(0, Math.min(...vals) - 20);
+  const maxV = Math.max(...vals) + 20;
+
+  const toX = i => pad.left + (i / (readings.length - 1 || 1)) * cw;
+  const toY = v => pad.top + ch - ((v - minV) / (maxV - minV)) * ch;
+
+  // Reference lines
+  const refs = [
+    { v: 70, color: '#f8717144', label: '70' },
+    { v: 100, color: '#34d39944', label: '100' },
+    { v: 140, color: '#fbbf2444', label: '140' },
+    { v: 180, color: '#fb923c44', label: '180' },
+  ];
+
+  refs.forEach(ref => {
+    if (ref.v >= minV && ref.v <= maxV) {
+      const y = toY(ref.v);
+      ctx.strokeStyle = ref.color;
+      ctx.lineWidth = 1;
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+      ctx.fillStyle = ref.color.slice(0,7) + 'aa';
+      ctx.font = '10px DM Mono, monospace';
+      ctx.fillText(ref.label, 4, y + 4);
+      ctx.setLineDash([]);
+    }
+  });
+
+  // Area fill
+  if (readings.length > 1) {
+    ctx.beginPath();
+    readings.forEach((r, i) => {
+      const x = toX(i); const y = toY(r.value);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.lineTo(toX(readings.length - 1), H - pad.bottom);
+    ctx.lineTo(toX(0), H - pad.bottom);
+    ctx.closePath();
+    const grad = ctx.createLinearGradient(0, pad.top, 0, H - pad.bottom);
+    grad.addColorStop(0, '#38bdf822');
+    grad.addColorStop(1, '#38bdf800');
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  // Line
+  if (readings.length > 1) {
+    ctx.beginPath();
+    readings.forEach((r, i) => {
+      const x = toX(i); const y = toY(r.value);
+      i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+  }
+
+  // Points
+  readings.forEach((r, i) => {
+    const x = toX(i); const y = toY(r.value);
+    ctx.beginPath();
+    ctx.arc(x, y, 5, 0, Math.PI * 2);
+    ctx.fillStyle = glucoseColor(r.value);
+    ctx.fill();
+    ctx.strokeStyle = '#0a0f1e';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+  });
+
+  // X labels (max 6)
+  const step = Math.ceil(readings.length / 6);
+  ctx.fillStyle = '#64748b';
+  ctx.font = '10px Sora, sans-serif';
+  ctx.textAlign = 'center';
+  readings.forEach((r, i) => {
+    if (i % step === 0 || i === readings.length - 1) {
+      const x = toX(i);
+      const d = new Date(r.datetime);
+      const label = `${d.getDate()}/${d.getMonth()+1}`;
+      ctx.fillText(label, x, H - pad.bottom + 16);
+    }
+  });
+
+  // Meals on chart
+  const mealsList = document.getElementById('meals-period-list');
+  let mealsInRange = db.meals;
+  if (chartRange > 0) {
+    const cutoff = new Date(); cutoff.setDate(cutoff.getDate() - chartRange);
+    mealsInRange = db.meals.filter(m => new Date(m.datetime) >= cutoff);
+  }
+
+  if (mealsInRange.length === 0) {
+    mealsList.innerHTML = '<div style="color:var(--muted);font-size:13px">Sin comidas en este período</div>';
+  } else {
+    mealsList.innerHTML = mealsInRange.reverse().map(m => {
+      const idx = MEAL_NAMES.indexOf(m.type);
+      return `<div class="meal-item">
+        <div class="meal-icon">${MEAL_ICONS[idx>=0?idx:0]}</div>
+        <div class="meal-info">
+          <div class="meal-name">${m.type}: ${m.desc}</div>
+          <div class="meal-desc">${fmtDateTime(m.datetime)}${m.carbs ? ` · ${m.carbs}g carbs` : ''}</div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+}
+
+// ═══════════════════════════════════════════════════════
+// EXPORT / IMPORT
+// ═══════════════════════════════════════════════════════
+function exportData() {
+  const json = JSON.stringify(db, null, 2);
+  const blob = new Blob([json], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `glucosalog_${nowDate()}.json`;
+  a.click();
+}
+
+function importData(event) {
+  const file = event.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const imported = JSON.parse(e.target.result);
+      if (!imported.readings || !imported.meals) throw new Error('Formato inválido');
+
+      const newReadings = imported.readings.filter(r =>
+        !db.readings.some(x => x.id === r.id)
+      );
+      const newMeals = imported.meals.filter(m =>
+        !db.meals.some(x => x.id === m.id)
+      );
+
+      db.readings = [...db.readings, ...newReadings].sort((a,b)=>a.datetime.localeCompare(b.datetime));
+      db.meals = [...db.meals, ...newMeals].sort((a,b)=>a.datetime.localeCompare(b.datetime));
+      save(db);
+
+      renderResumen();
+      showToast(`Importado: +${newReadings.length} mediciones, +${newMeals.length} comidas`);
+    } catch(err) {
+      alert('Error al importar: ' + err.message);
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ═══════════════════════════════════════════════════════
+// TOAST
+// ═══════════════════════════════════════════════════════
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ═══════════════════════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════════════════════
+function init() {
+  // Set default dates
+  document.getElementById('f-date').value = nowDate();
+  document.getElementById('f-time').value = nowTime();
+  document.getElementById('fm-date').value = nowDate();
+  document.getElementById('fm-time').value = nowTime();
+
+  // Build segments
+  buildSegments(
+    document.getElementById('moment-group'),
+    MOMENTS,
+    () => selectedMoment,
+    v => selectedMoment = v
+  );
+  buildSegments(
+    document.getElementById('meal-type-group'),
+    MEAL_NAMES,
+    () => selectedMealType,
+    v => selectedMealType = v
+  );
+
+  // Initial range button
+  document.getElementById('range-7').classList.add('btn-primary');
+
+  renderResumen();
+
+  // Service Worker
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+}
+
+init();
+</script>
+</body>
+</html>
